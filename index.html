@@ -1,0 +1,417 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Vocabulary Flashcards (Landscape)</title>
+    <style>
+        :root {
+            --bg-color: #f4f4f4;
+            --card-bg: #ffffff;
+            --text-main: #222222;
+            --text-sub: #777777;
+            --accent-check: #ff6b6b;
+            
+            /* Language Colors */
+            --color-kr: #0047A0; 
+            --color-zh: #D62718; 
+            --color-jp: #007B43; 
+        }
+
+        * { box-sizing: border-box; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif; }
+
+        body {
+            margin: 0;
+            padding: 0;
+            background-color: var(--bg-color);
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            min-height: 100vh;
+            color: var(--text-main);
+        }
+
+        /* Header */
+        .header { margin-bottom: 15px; text-align: center; }
+        .status { font-size: 1rem; color: var(--text-sub); margin-bottom: 5px; font-weight: 500;}
+        
+        /* CARD CONTAINER - LANDSCAPE MODE */
+        .card-container {
+            width: 700px;  /* Wide width */
+            height: 400px; /* Shorter height */
+            perspective: 1000px;
+            cursor: pointer;
+            margin-bottom: 20px;
+            max-width: 95vw; /* Mobile responsive */
+        }
+
+        .card {
+            width: 100%;
+            height: 100%;
+            position: relative;
+            transition: transform 0.6s;
+            transform-style: preserve-3d;
+            box-shadow: 0 8px 30px rgba(0,0,0,0.1);
+            border-radius: 20px;
+            background-color: var(--card-bg);
+        }
+
+        .card.is-flipped {
+            transform: rotateY(180deg);
+        }
+
+        /* Common Face Styles */
+        .card-face {
+            position: absolute;
+            width: 100%;
+            height: 100%;
+            backface-visibility: hidden;
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            align-items: center;
+            border-radius: 20px;
+            padding: 20px;
+        }
+
+        /* FRONT: Huge English */
+        .card-front { z-index: 2; }
+        .word { font-size: 4.5rem; font-weight: 800; margin-bottom: 10px; letter-spacing: -1px; text-align: center; line-height: 1.1; }
+        .ipa { font-size: 1.8rem; color: var(--text-sub); font-family: "Lucida Sans Unicode", sans-serif; margin-top: 10px; }
+
+        /* BACK: 3 Columns or Rows? Rows look better for long text */
+        .card-back { 
+            transform: rotateY(180deg); 
+            display: flex;
+            flex-direction: row; /* Horizontal layout for languages */
+            justify-content: space-around;
+            align-items: center;
+            padding: 40px 20px;
+        }
+
+        /* Divide back into 3 distinct sections */
+        .lang-section {
+            flex: 1;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            height: 100%;
+            border-right: 1px solid #eee;
+            padding: 0 10px;
+        }
+        .lang-section:last-child { border-right: none; }
+
+        .lang-label { 
+            font-size: 0.8rem; 
+            text-transform: uppercase; 
+            letter-spacing: 2px; 
+            color: #bbb; 
+            margin-bottom: 15px; 
+            font-weight: 700;
+        }
+        
+        .def-text { font-size: 2rem; font-weight: 700; text-align: center; word-break: keep-all; line-height: 1.3; }
+        .pronunciation { font-size: 1.1rem; color: var(--text-sub); margin-top: 10px; text-align: center; }
+
+        .def-kr { color: var(--color-kr); }
+        .def-zh { color: var(--color-zh); }
+        .def-jp { color: var(--color-jp); }
+
+        /* Controls */
+        .controls {
+            display: flex;
+            gap: 20px;
+            align-items: center;
+            width: 700px;
+            max-width: 95vw;
+            justify-content: space-between;
+        }
+
+        .btn {
+            border: none;
+            padding: 16px 32px;
+            border-radius: 12px;
+            font-size: 1.1rem;
+            cursor: pointer;
+            font-weight: 600;
+            background-color: #333;
+            color: white;
+            flex-grow: 1;
+        }
+        .btn:hover { background-color: #000; }
+
+        /* Checkbox */
+        .check-container {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            cursor: pointer;
+            user-select: none;
+            background: #fff;
+            padding: 12px 20px;
+            border-radius: 12px;
+            border: 1px solid #ddd;
+        }
+
+        .check-box {
+            width: 28px;
+            height: 28px;
+            border: 2px solid #ccc;
+            border-radius: 6px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            background: #fff;
+        }
+
+        .check-container.active { border-color: var(--accent-check); color: var(--accent-check); }
+        .check-container.active .check-box { border-color: var(--accent-check); background-color: var(--accent-check); }
+        .check-icon { color: white; display: none; font-size: 18px; }
+        .check-container.active .check-icon { display: block; }
+
+        /* End Screen */
+        .end-screen { display: none; text-align: center; max-width: 500px; }
+        .end-screen h2 { font-size: 2.5rem; margin-bottom: 10px; }
+        .hidden { display: none !important; }
+
+    </style>
+</head>
+<body>
+
+    <div id="game-area">
+        <div class="header">
+            <div class="status" id="round-info">Round 1</div>
+            <div class="status" id="card-counter">1 / 65</div>
+        </div>
+
+        <div class="card-container" onclick="flipCard()">
+            <div class="card" id="card">
+                <div class="card-face card-front">
+                    <div class="word" id="word-en">Loading...</div>
+                    <div class="ipa" id="word-ipa">...</div>
+                </div>
+                <div class="card-face card-back">
+                    
+                    <div class="lang-section">
+                        <span class="lang-label">Korean</span>
+                        <div class="def-text def-kr" id="def-kr"></div>
+                    </div>
+
+                    <div class="lang-section">
+                        <span class="lang-label">Chinese</span>
+                        <div class="def-text def-zh" id="def-zh"></div>
+                        <div class="pronunciation" id="pron-zh"></div>
+                    </div>
+
+                    <div class="lang-section">
+                        <span class="lang-label">Japanese</span>
+                        <div class="def-text def-jp" id="def-jp"></div>
+                        <div class="pronunciation" id="pron-jp"></div>
+                    </div>
+
+                </div>
+            </div>
+        </div>
+
+        <div class="controls">
+            <div class="check-container" id="review-btn" onclick="toggleReview(event)">
+                <div class="check-box"><span class="check-icon">✓</span></div>
+                <span>Review later</span>
+            </div>
+            <button class="btn btn-next" onclick="nextCard(event)">Next Card</button>
+        </div>
+    </div>
+
+    <div id="end-screen" class="end-screen">
+        <h2 id="end-title">Round Complete!</h2>
+        <p id="end-message">Words marked for review will appear in the next round.</p>
+        <button class="btn btn-next" onclick="startNextRound()">Start Next Round</button>
+    </div>
+
+    <script>
+        // ==========================================
+        // VOCABULARY DATA
+        // ==========================================
+        const vocabularyList = [
+            {en:"Observe", ipa:"/əbˈzɜːrv/", kr:"관찰하다", zh:"观察", zh_py:"guān chá", jp:"観察する", jp_kana:"かんさつする"},
+            {en:"Notice", ipa:"/ˈnoʊtɪs/", kr:"알아차리다", zh:"注意", zh_py:"zhù yì", jp:"気づく", jp_kana:"きづく"},
+            {en:"Describe", ipa:"/dɪˈskraɪb/", kr:"묘사하다", zh:"描述", zh_py:"miáo shù", jp:"描写する", jp_kana:"びょうしゃする"},
+            {en:"Compare", ipa:"/kəmˈper/", kr:"비교하다", zh:"比较", zh_py:"bǐ jiào", jp:"比較する", jp_kana:"ひかくする"},
+            {en:"Contrast", ipa:"/ˈkɑːntræst/", kr:"대조하다", zh:"对照", zh_py:"duì zhào", jp:"対照する", jp_kana:"たいしょうする"},
+            {en:"Classify", ipa:"/ˈklæsɪfaɪ/", kr:"분류하다", zh:"分类", zh_py:"fēn lèi", jp:"分類する", jp_kana:"ぶんるいする"},
+            {en:"Identify", ipa:"/aɪˈdentɪfaɪ/", kr:"식별하다", zh:"识别", zh_py:"shí bié", jp:"特定する", jp_kana:"とくていする"},
+            {en:"Process", ipa:"/ˈprɑːses/", kr:"과정 / 처리", zh:"过程", zh_py:"guò chéng", jp:"過程", jp_kana:"かてい"},
+            {en:"Experiment", ipa:"/ɪkˈsperɪmənt/", kr:"실험", zh:"实验", zh_py:"shí yàn", jp:"実験", jp_kana:"じっけん"},
+            {en:"Conduct", ipa:"/kənˈdʌkt/", kr:"수행하다", zh:"进行", zh_py:"jìn xíng", jp:"行う", jp_kana:"おこなう"},
+            {en:"Measure", ipa:"/ˈmeʒər/", kr:"측정하다", zh:"测量", zh_py:"cè liáng", jp:"測定する", jp_kana:"そくていする"},
+            {en:"Investigate", ipa:"/ɪnˈvestɪɡeɪt/", kr:"조사하다", zh:"调查", zh_py:"diào chá", jp:"調査する", jp_kana:"ちょうさする"},
+            {en:"Survey", ipa:"/ˈsɜːrveɪ/", kr:"설문조사", zh:"问卷调查", zh_py:"wèn juàn", jp:"調査", jp_kana:"ちょうさ"},
+            {en:"Research", ipa:"/ˈriːsɜːrtʃ/", kr:"연구", zh:"研究", zh_py:"yán jiū", jp:"研究", jp_kana:"けんきゅう"},
+            {en:"Record", ipa:"/ˈrekərd/", kr:"기록", zh:"记录", zh_py:"jì lù", jp:"記録", jp_kana:"きろく"},
+            {en:"Collect", ipa:"/kəˈlekt/", kr:"수집하다", zh:"收集", zh_py:"shōu jí", jp:"集める", jp_kana:"あつめる"},
+            {en:"Evidence", ipa:"/ˈevɪdəns/", kr:"증거", zh:"证据", zh_py:"zhèng jù", jp:"証拠", jp_kana:"しょうこ"},
+            {en:"Data", ipa:"/ˈdeɪtə/", kr:"데이터 / 자료", zh:"数据", zh_py:"shù jù", jp:"データ", jp_kana:"でーた"},
+            {en:"Result", ipa:"/rɪˈzʌlt/", kr:"결과", zh:"结果", zh_py:"jié guǒ", jp:"結果", jp_kana:"けっか"},
+            {en:"Conclusion", ipa:"/kənˈkluːʒn/", kr:"결론", zh:"结论", zh_py:"jié lùn", jp:"結論", jp_kana:"けつろん"},
+            {en:"Reason", ipa:"/ˈriːzn/", kr:"이유", zh:"理由", zh_py:"lǐ yóu", jp:"理由", jp_kana:"りゆう"},
+            {en:"Source", ipa:"/sɔːrs/", kr:"출처 / 근원", zh:"来源", zh_py:"lái yuán", jp:"情報源", jp_kana:"じょうほうげん"},
+            {en:"Explain", ipa:"/ɪkˈspleɪn/", kr:"설명하다", zh:"解释", zh_py:"jiě shì", jp:"説明する", jp_kana:"せつめいする"},
+            {en:"Predict", ipa:"/prɪˈdɪkt/", kr:"예측하다", zh:"预测", zh_py:"yù cè", jp:"予測する", jp_kana:"よそくする"},
+            {en:"Refer to", ipa:"/rɪˈfɜːr tu/", kr:"~을 나타내다", zh:"参考 / 指", zh_py:"cān kǎo", jp:"指す", jp_kana:"さす"},
+            {en:"Define", ipa:"/dɪˈfaɪn/", kr:"정의하다", zh:"定义", zh_py:"dìng yì", jp:"定義する", jp_kana:"ていぎする"},
+            {en:"Cause", ipa:"/kɔːz/", kr:"원인", zh:"原因", zh_py:"yuán yīn", jp:"原因", jp_kana:"げんいん"},
+            {en:"Effect", ipa:"/ɪˈfekt/", kr:"결과 / 효과", zh:"效果", zh_py:"xiào guǒ", jp:"効果", jp_kana:"こうか"},
+            {en:"Affect", ipa:"/əˈfekt/", kr:"영향을 주다", zh:"影响", zh_py:"yǐng xiǎng", jp:"影響する", jp_kana:"えいきょうする"},
+            {en:"Impact", ipa:"/ˈɪmpækt/", kr:"충격 / 영향", zh:"冲击", zh_py:"chōng jī", jp:"衝撃", jp_kana:"しょうげき"},
+            {en:"Influence", ipa:"/ˈɪnfluəns/", kr:"영향(력)", zh:"影响", zh_py:"yǐng xiǎng", jp:"影響", jp_kana:"えいきょう"},
+            {en:"Structure", ipa:"/ˈstrʌktʃər/", kr:"구조", zh:"结构", zh_py:"jié gòu", jp:"構造", jp_kana:"こうぞう"},
+            {en:"Environment", ipa:"/ɪnˈvaɪrənmənt/", kr:"환경", zh:"环境", zh_py:"huán jìng", jp:"環境", jp_kana:"かんきょう"},
+            {en:"Analyze", ipa:"/ˈænəlaɪz/", kr:"분석하다", zh:"分析", zh_py:"fēn xī", jp:"分析する", jp_kana:"ぶんせきする"},
+            {en:"Examine", ipa:"/ɪɡˈzæmɪn/", kr:"검토하다", zh:"检查", zh_py:"jiǎn chá", jp:"調べる", jp_kana:"しらべる"},
+            {en:"Evaluate", ipa:"/ɪˈvæljueɪt/", kr:"평가하다", zh:"评估", zh_py:"píng gū", jp:"評価する", jp_kana:"ひょうかする"},
+            {en:"Represent", ipa:"/ˌreprɪˈzent/", kr:"나타내다", zh:"代表", zh_py:"dài biǎo", jp:"表す", jp_kana:"あらわす"},
+            {en:"Organize", ipa:"/ˈɔːrɡənaɪz/", kr:"정리하다", zh:"整理", zh_py:"zhěng lǐ", jp:"整理する", jp_kana:"せいりする"},
+            {en:"Period", ipa:"/ˈpɪriəd/", kr:"기간 / 시대", zh:"时期", zh_py:"shí qī", jp:"期間", jp_kana:"きかん"},
+            {en:"Region", ipa:"/ˈriːdʒən/", kr:"지역", zh:"地区", zh_py:"dì qū", jp:"地域", jp_kana:"ちいき"},
+            {en:"System", ipa:"/ˈsɪstəm/", kr:"체계 / 시스템", zh:"系统", zh_py:"xì tǒng", jp:"体系", jp_kana:"たいけい"},
+            {en:"Quantity", ipa:"/ˈkwɑːntəti/", kr:"양 (수량)", zh:"数量", zh_py:"shù liàng", jp:"量", jp_kana:"りょう"},
+            {en:"Quality", ipa:"/ˈkwɑːləti/", kr:"질 (품질)", zh:"质量", zh_py:"zhì liàng", jp:"質", jp_kana:"しつ"},
+            {en:"Amount", ipa:"/əˈmaʊnt/", kr:"양 / 총액", zh:"金额", zh_py:"jīn é", jp:"金額", jp_kana:"きんがく"},
+            {en:"Element", ipa:"/ˈelɪmənt/", kr:"요소", zh:"要素", zh_py:"yào sù", jp:"要素", jp_kana:"ようそ"},
+            {en:"Factor", ipa:"/ˈfæktər/", kr:"요인", zh:"因素", zh_py:"yīn sù", jp:"要因", jp_kana:"よういん"},
+            {en:"Relationship", ipa:"/rɪˈleɪʃnʃɪp/", kr:"관계", zh:"关系", zh_py:"guān xi", jp:"関係", jp_kana:"かんけい"},
+            {en:"Increase", ipa:"/ɪnˈkriːs/", kr:"증가하다", zh:"增加", zh_py:"zēng jiā", jp:"増加する", jp_kana:"ぞうかする"},
+            {en:"Decrease", ipa:"/dɪˈkriːs/", kr:"감소하다", zh:"减少", zh_py:"jiǎn shǎo", jp:"減少する", jp_kana:"げんしょうする"},
+            {en:"Similar", ipa:"/ˈsɪmɪlər/", kr:"비슷한", zh:"相似", zh_py:"xiāng sì", jp:"似ている", jp_kana:"にている"},
+            {en:"Different", ipa:"/ˈdɪfrənt/", kr:"다른", zh:"不同", zh_py:"bù tóng", jp:"異なる", jp_kana:"ことなる"},
+            {en:"Communication", ipa:"/kəˌmjuːnɪˈkeɪʃn/", kr:"의사소통", zh:"沟通", zh_py:"gōu tōng", jp:"意思疎通", jp_kana:"いしそつう"},
+            {en:"Representation", ipa:"/ˌreprɪzenˈteɪʃn/", kr:"표현 / 묘사", zh:"表现", zh_py:"biǎo xiàn", jp:"表現", jp_kana:"ひょうげん"},
+            {en:"Chart", ipa:"/tʃɑːrt/", kr:"도표", zh:"图表", zh_py:"tú biǎo", jp:"図表", jp_kana:"ずひょう"},
+            {en:"Graph", ipa:"/ɡræf/", kr:"그래프", zh:"图表", zh_py:"tú biǎo", jp:"グラフ", jp_kana:"ぐらふ"},
+            {en:"Diagram", ipa:"/ˈdaɪəɡræm/", kr:"도해", zh:"图解", zh_py:"tú jiě", jp:"図解", jp_kana:"ずかい"},
+            {en:"Model", ipa:"/ˈmɑːdl/", kr:"모형", zh:"模型", zh_py:"mó xíng", jp:"模型", jp_kana:"もけい"},
+            {en:"Demonstrate", ipa:"/ˈdemənstreɪt/", kr:"입증하다", zh:"证明", zh_py:"zhèng míng", jp:"実証する", jp_kana:"じっしょうする"},
+            {en:"Summarize", ipa:"/ˈsʌməraɪz/", kr:"요약하다", zh:"总结", zh_py:"zǒng jié", jp:"要約する", jp_kana:"ようやくする"},
+            {en:"Infer", ipa:"/ɪnˈfɜːr/", kr:"추론하다", zh:"推断", zh_py:"tuī duàn", jp:"推論する", jp_kana:"すいろんする"},
+            {en:"Characteristic", ipa:"/ˌkærəktəˈrɪstɪk/", kr:"특징", zh:"特征", zh_py:"tè zhēng", jp:"特徴", jp_kana:"とくちょう"},
+            {en:"Feature", ipa:"/ˈfiːtʃər/", kr:"기능 / 특징", zh:"功能", zh_py:"gōng néng", jp:"機能", jp_kana:"きのう"},
+            {en:"Property", ipa:"/ˈprɑːpərti/", kr:"속성", zh:"属性", zh_py:"shǔ xìng", jp:"属性", jp_kana:"ぞくせい"},
+            {en:"Function", ipa:"/ˈfʌŋkʃn/", kr:"기능", zh:"功能", zh_py:"gōng néng", jp:"機能", jp_kana:"きのう"},
+            {en:"Variety", ipa:"/vəˈraɪəti/", kr:"다양성", zh:"多样性", zh_py:"duō yàng xìng", jp:"多様性", jp_kana:"たようせい"}
+        ];
+
+        // LOGIC
+        let currentRoundList = [...vocabularyList];
+        let nextRoundList = [];
+        let currentIndex = 0;
+        let roundNumber = 1;
+
+        const cardElement = document.getElementById('card');
+        const gameArea = document.getElementById('game-area');
+        const endScreen = document.getElementById('end-screen');
+        const reviewBtn = document.getElementById('review-btn');
+
+        const elEn = document.getElementById('word-en');
+        const elIpa = document.getElementById('word-ipa');
+        const elKr = document.getElementById('def-kr');
+        const elZh = document.getElementById('def-zh');
+        const elZhPy = document.getElementById('pron-zh');
+        const elJp = document.getElementById('def-jp');
+        const elJpKana = document.getElementById('pron-jp');
+
+        const elCount = document.getElementById('card-counter');
+        const elRound = document.getElementById('round-info');
+
+        function initGame() { loadCard(0); }
+
+        function loadCard(index) {
+            const data = currentRoundList[index];
+            elEn.textContent = data.en;
+            elIpa.textContent = data.ipa;
+            elKr.textContent = data.kr;
+            elZh.textContent = data.zh;
+            elZhPy.textContent = data.zh_py;
+            elJp.textContent = data.jp;
+            elJpKana.textContent = data.jp_kana;
+
+            elCount.textContent = `${index + 1} / ${currentRoundList.length}`;
+            elRound.textContent = `Round ${roundNumber}`;
+
+            cardElement.classList.remove('is-flipped');
+            reviewBtn.classList.remove('active');
+        }
+
+        function flipCard() { cardElement.classList.toggle('is-flipped'); }
+
+        function toggleReview(e) {
+            e.stopPropagation();
+            reviewBtn.classList.toggle('active');
+        }
+
+        function nextCard(e) {
+            if(e) e.stopPropagation();
+            const currentWord = currentRoundList[currentIndex];
+            
+            if (reviewBtn.classList.contains('active')) {
+                nextRoundList.push(currentWord);
+            }
+
+            currentIndex++;
+            if (currentIndex < currentRoundList.length) {
+                if (cardElement.classList.contains('is-flipped')) {
+                    cardElement.classList.remove('is-flipped');
+                    setTimeout(() => loadCard(currentIndex), 300);
+                } else {
+                    loadCard(currentIndex);
+                }
+            } else {
+                finishRound();
+            }
+        }
+
+        function finishRound() {
+            gameArea.classList.add('hidden');
+            endScreen.style.display = 'block';
+            const title = document.getElementById('end-title');
+            const msg = document.getElementById('end-message');
+            const btn = endScreen.querySelector('button');
+
+            if (nextRoundList.length === 0) {
+                title.textContent = "All Mastered!";
+                msg.textContent = "You have cleared all words.";
+                btn.textContent = "Restart";
+                btn.onclick = restartFullGame;
+            } else {
+                title.textContent = `Round ${roundNumber} Complete`;
+                msg.textContent = `You marked ${nextRoundList.length} words to review again.`;
+                btn.textContent = "Start Review";
+                btn.onclick = startNextRound;
+            }
+        }
+
+        function startNextRound() {
+            roundNumber++;
+            currentRoundList = [...nextRoundList];
+            nextRoundList = [];
+            currentIndex = 0;
+            endScreen.style.display = 'none';
+            gameArea.classList.remove('hidden');
+            initGame();
+        }
+
+        function restartFullGame() {
+            roundNumber = 1;
+            currentRoundList = [...vocabularyList];
+            nextRoundList = [];
+            currentIndex = 0;
+            endScreen.style.display = 'none';
+            gameArea.classList.remove('hidden');
+            initGame();
+        }
+
+        initGame();
+    </script>
+</body>
+</html>
